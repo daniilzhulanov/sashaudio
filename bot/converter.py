@@ -29,31 +29,39 @@ async def convert_audio_to_mp4(
     background_path: Path,
     output_path: Path,
     ffmpeg_path: str = "ffmpeg",
+    timeout_seconds: int = 600,
 ) -> None:
-    """Convert any FFmpeg-supported audio file into an MP4 video with a static background."""
+    """Convert any FFmpeg-supported audio file into an MP4 video with a live waveform overlay."""
+    filter_complex = (
+        "[0:v]scale=720:720:force_original_aspect_ratio=decrease,"
+        "pad=720:720:(ow-iw)/2:(oh-ih)/2,format=rgba[bg];"
+        "[1:a]showwaves=s=720x140:mode=cline:rate=24:colors=white@0.85:scale=sqrt[wave];"
+        "[bg][wave]overlay=0:H-h-30:shortest=1,format=yuv420p[v]"
+    )
+
     cmd = [
         ffmpeg_path,
         "-y",
         "-loop",
         "1",
         "-framerate",
-        "1",
+        "24",
         "-i",
         str(background_path),
         "-i",
         str(audio_path),
+        "-filter_complex",
+        filter_complex,
+        "-map",
+        "[v]",
+        "-map",
+        "1:a",
         "-c:v",
         "libx264",
-        "-tune",
-        "stillimage",
         "-preset",
         "veryfast",
         "-crf",
         "23",
-        "-vf",
-        "scale=trunc(iw/2)*2:trunc(ih/2)*2",
-        "-pix_fmt",
-        "yuv420p",
         "-c:a",
         "aac",
         "-b:a",
@@ -71,7 +79,12 @@ async def convert_audio_to_mp4(
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
-    _, stderr = await proc.communicate()
+    try:
+        _, stderr = await asyncio.wait_for(proc.communicate(), timeout=timeout_seconds)
+    except asyncio.TimeoutError:
+        proc.kill()
+        await proc.wait()
+        raise ConversionError(f"FFmpeg timed out after {timeout_seconds}s")
 
     if proc.returncode != 0:
         err_text = stderr.decode("utf-8", errors="replace").strip()

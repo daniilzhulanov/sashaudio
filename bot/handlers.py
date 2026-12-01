@@ -4,10 +4,12 @@ from pathlib import Path
 import re
 import tempfile
 
-from aiogram import F, Router
+from typing import Any, Awaitable, Callable
+
+from aiogram import BaseMiddleware, F, Router
 from aiogram.enums import ChatAction
 from aiogram.filters import Command, CommandStart
-from aiogram.types import FSInputFile, Message
+from aiogram.types import FSInputFile, Message, TelegramObject
 
 from bot.config import Config
 from bot.converter import ConversionError, convert_audio_to_mp4
@@ -52,8 +54,33 @@ def _is_audio_document(message: Message) -> bool:
     return False
 
 
+class AccessControlMiddleware(BaseMiddleware):
+    """Allow only configured Telegram user IDs to interact with the bot."""
+
+    def __init__(self, allowed_users: frozenset[int]) -> None:
+        self._allowed_users = allowed_users
+
+    async def __call__(
+        self,
+        handler: Callable[[TelegramObject, dict[str, Any]], Awaitable[Any]],
+        event: TelegramObject,
+        data: dict[str, Any],
+    ) -> Any:
+        if isinstance(event, Message):
+            user = event.from_user
+            if user is None or user.id not in self._allowed_users:
+                logger.warning(
+                    "Unauthorized access attempt from user_id=%s",
+                    user.id if user else None,
+                )
+                await event.answer("Доступ к этому боту ограничен.")
+                return None
+        return await handler(event, data)
+
+
 def create_router(config: Config, semaphore: asyncio.Semaphore) -> Router:
     router = Router(name="audio_to_mp4")
+    router.message.middleware(AccessControlMiddleware(config.allowed_users))
 
     @router.message(CommandStart())
     async def cmd_start(message: Message) -> None:

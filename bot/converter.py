@@ -30,23 +30,39 @@ async def convert_audio_to_mp4(
     output_path: Path,
     ffmpeg_path: str = "ffmpeg",
     timeout_seconds: int = 600,
+    background_frames_dir: Path | None = None,
 ) -> None:
-    """Convert any FFmpeg-supported audio file into an MP4 video with a static background."""
+    """Convert any FFmpeg-supported audio file into an MP4 video with an animated or static background."""
+    if background_frames_dir is not None:
+        video_input = [
+            "-stream_loop",
+            "-1",
+            "-framerate",
+            "20",
+            "-i",
+            str(background_frames_dir / "frame_%02d.png"),
+        ]
+        video_opts = []
+    else:
+        video_input = [
+            "-loop",
+            "1",
+            "-framerate",
+            "1",
+            "-i",
+            str(background_path),
+        ]
+        video_opts = ["-tune", "stillimage"]
+
     cmd = [
         ffmpeg_path,
         "-y",
-        "-loop",
-        "1",
-        "-framerate",
-        "1",
-        "-i",
-        str(background_path),
+        *video_input,
         "-i",
         str(audio_path),
         "-c:v",
         "libx264",
-        "-tune",
-        "stillimage",
+        *video_opts,
         "-preset",
         "veryfast",
         "-crf",

@@ -26,6 +26,7 @@ def _parse_allowed_users(raw: str) -> frozenset[int]:
 class Config:
     bot_token: str
     background_image: Path
+    background_frames_dir: Path | None
     ffmpeg_path: str
     max_concurrent_jobs: int
     max_input_bytes: int
@@ -49,6 +50,9 @@ def load_config() -> Config:
     if not bg_path.is_file():
         raise FileNotFoundError(f"Background image not found: {bg_path}")
 
+    frames_dir = BASE_DIR / "assets" / "frames"
+    background_frames_dir = frames_dir if (frames_dir / "frame_00.png").is_file() else None
+
     ffmpeg_path = os.getenv("FFMPEG_PATH", "ffmpeg").strip() or "ffmpeg"
     max_concurrent_jobs = max(1, int(os.getenv("MAX_CONCURRENT_JOBS", "2")))
     max_input_mb = max(1, int(os.getenv("MAX_INPUT_MB", "20")))
@@ -63,6 +67,7 @@ def load_config() -> Config:
     return Config(
         bot_token=bot_token,
         background_image=bg_path,
+        background_frames_dir=background_frames_dir,
         ffmpeg_path=ffmpeg_path,
         max_concurrent_jobs=max_concurrent_jobs,
         max_input_bytes=max_input_mb * 1024 * 1024,

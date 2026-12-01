@@ -141,6 +141,7 @@ def create_router(config: Config, semaphore: asyncio.Semaphore) -> Router:
                         background_path=config.background_image,
                         output_path=output_path,
                         ffmpeg_path=config.ffmpeg_path,
+                        background_frames_dir=config.background_frames_dir,
                     )
 
                     out_size = output_path.stat().st_size

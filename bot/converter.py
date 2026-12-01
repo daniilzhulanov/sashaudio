@@ -31,42 +31,30 @@ async def convert_audio_to_mp4(
     ffmpeg_path: str = "ffmpeg",
     timeout_seconds: int = 600,
 ) -> None:
-    """Convert any FFmpeg-supported audio file into an MP4 video with a live waveform overlay."""
-    filter_complex = (
-        "[0:v]scale=720:720:force_original_aspect_ratio=decrease,"
-        "pad=720:720:(ow-iw)/2:(oh-ih)/2,format=rgba[bg];"
-        "[1:a]aformat=channel_layouts=mono,"
-        "showfreqs=s=56x100:mode=bar:ascale=sqrt:fscale=log:colors=white,"
-        "scale=560:100:flags=neighbor,"
-        "drawgrid=w=10:h=0:t=3:c=black,"
-        "colorkey=0x000000:0.2:0.1,"
-        "fps=24,format=rgba[wave];"
-        "[bg][wave]overlay=(W-w)/2:H-h-36:shortest=1:format=rgb,format=yuv420p[v]"
-    )
-
+    """Convert any FFmpeg-supported audio file into an MP4 video with a static background."""
     cmd = [
         ffmpeg_path,
         "-y",
         "-loop",
         "1",
         "-framerate",
-        "24",
+        "1",
         "-i",
         str(background_path),
         "-i",
         str(audio_path),
-        "-filter_complex",
-        filter_complex,
-        "-map",
-        "[v]",
-        "-map",
-        "1:a",
         "-c:v",
         "libx264",
+        "-tune",
+        "stillimage",
         "-preset",
         "veryfast",
         "-crf",
         "23",
+        "-vf",
+        "scale=trunc(iw/2)*2:trunc(ih/2)*2",
+        "-pix_fmt",
+        "yuv420p",
         "-c:a",
         "aac",
         "-b:a",

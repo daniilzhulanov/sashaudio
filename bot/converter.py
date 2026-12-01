@@ -35,8 +35,13 @@ async def convert_audio_to_mp4(
     filter_complex = (
         "[0:v]scale=720:720:force_original_aspect_ratio=decrease,"
         "pad=720:720:(ow-iw)/2:(oh-ih)/2,format=rgba[bg];"
-        "[1:a]showwaves=s=720x140:mode=cline:rate=24:colors=white@0.85:scale=sqrt[wave];"
-        "[bg][wave]overlay=0:H-h-30:shortest=1,format=yuv420p[v]"
+        "[1:a]aformat=channel_layouts=mono,"
+        "showfreqs=s=56x100:mode=bar:ascale=sqrt:fscale=log:colors=white,"
+        "scale=560:100:flags=neighbor,"
+        "drawgrid=w=10:h=0:t=3:c=black,"
+        "colorkey=0x000000:0.2:0.1,"
+        "fps=24,format=rgba[wave];"
+        "[bg][wave]overlay=(W-w)/2:H-h-36:shortest=1:format=rgb,format=yuv420p[v]"
     )
 
     cmd = [

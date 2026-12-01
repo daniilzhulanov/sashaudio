@@ -38,7 +38,7 @@ async def convert_audio_to_mp4(
             "-stream_loop",
             "-1",
             "-framerate",
-            "20",
+            "24",
             "-i",
             str(background_frames_dir / "frame_%02d.png"),
         ]
